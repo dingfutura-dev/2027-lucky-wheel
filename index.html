@@ -238,44 +238,55 @@ button:disabled{opacity:.65;cursor:default}
   modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("show");});
 })();
 </script>
- <script>
+<audio id="bgmAudio" src="./Bgm.mp3" loop preload="auto"></audio>
+<script>
 (function () {
-  let ctx = null, bgTimer = null, musicOn = false;
-  function ensureCtx() {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+  const audio = document.getElementById("bgmAudio");
+  let muted = false;
+
+  function playLoop() {
+    if (muted) return;
+    audio.play().catch(() => {});
   }
-  function playTone(freq, duration, type = "sine", gainVal = 0.08) {
-    ensureCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(gainVal, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
+
+  function addBtn() {
+    if (document.getElementById("bgmToggleBtn")) return;
+    const btn = document.createElement("button");
+    btn.id = "bgmToggleBtn";
+    btn.type = "button";
+    btn.textContent = "♪ 音乐开";
+    Object.assign(btn.style, {
+      position: "fixed", right: "14px", top: "14px", zIndex: "9999",
+      padding: "6px 12px", borderRadius: "999px", border: "1px solid rgba(255,215,120,.55)",
+      background: "rgba(45,10,12,.78)", color: "#ffe7a0", fontSize: "12px",
+      backdropFilter: "blur(6px)", cursor: "pointer"
+    });
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      muted = !muted;
+      if (muted) {
+        audio.pause();
+        btn.textContent = "♪ 已静音";
+      } else {
+        btn.textContent = "♪ 音乐开";
+        playLoop();
+      }
+    });
+    document.body.appendChild(btn);
   }
-  function startBgm() {
-    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99];
-    let i = 0;
-    clearInterval(bgTimer);
-    bgTimer = setInterval(() => {
-      if (!musicOn) return;
-      playTone(notes[i % notes.length], 0.28, "triangle", 0.04);
-      i++;
-    }, 360);
-  }
-  document.addEventListener("click", (e) => {
-    const text = (e.target.innerText || "").trim();
-    if (text.includes("点我随机抽") || text.includes("好运") || text.includes("暂停")) {
-      musicOn = true;
-      playTone(880, 0.14, "sine", 0.08);
-      startBgm();
+
+  audio.addEventListener("ended", () => {
+    if (!muted) {
+      audio.currentTime = 0;
+      playLoop();
     }
-  }, true);
+  });
+
+  window.addEventListener("DOMContentLoaded", addBtn);
+  addBtn();
+  document.addEventListener("pointerdown", () => {
+    if (!muted && audio.paused) playLoop();
+  }, { once: true });
 })();
 </script>
 </body>
