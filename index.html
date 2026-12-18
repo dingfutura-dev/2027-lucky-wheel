@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7d101c">
+<title>2027反向内卷幸运转盘</title>
+<style>
+:root{--gold:#ffd978;--gold2:#b97822;--red:#8d1020;--cream:#fff4d5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{
+ color:#fff7df; overflow-x:hidden;
+ background:
+ radial-gradient(ellipse at 50% 18%,rgba(255,211,117,.25),transparent 42%),
+ radial-gradient(circle at 8% 85%,rgba(255,215,120,.13),transparent 25%),
+ linear-gradient(145deg,#4c0714 0%,#9d1424 43%,#5b0918 100%);
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;
+ background-image:radial-gradient(#ffe7a6 1px,transparent 1px);background-size:23px 23px}
+.page{position:relative;width:min(100%,460px);min-height:100svh;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+header{text-align:center;margin-bottom:14px;position:relative;z-index:1}
+.kicker{font-size:11px;letter-spacing:4px;color:#ffd98a;margin-bottom:8px}
+h1{font-size:clamp(25px,7vw,34px);line-height:1.18;margin:0;font-weight:900;letter-spacing:1px;
+ color:#fff1c4;text-shadow:0 2px 0 #a75c20,0 4px 14px #33030b}
+.subtitle{margin:9px 0 0;font-size:14px;letter-spacing:3px;color:#ffe2a0}
+.ornament{color:#f9d27c;letter-spacing:8px;font-size:17px;margin-top:8px}
+.wheel-area{width:min(88vw,370px);aspect-ratio:1;position:relative;margin:12px auto 12px;filter:drop-shadow(0 12px 18px #30040a99)}
+.wheel-shell{position:absolute;inset:0;border-radius:50%;padding:9px;background:linear-gradient(135deg,#fff0ae,#bd7b24 24%,#fff0b5 48%,#a45b19 72%,#ffe6a0);box-shadow:0 0 0 2px #6b260d,0 0 22px #ffdb7c66}
+.wheel-inner{width:100%;height:100%;border-radius:50%;overflow:hidden;border:3px solid #fff0b5;background:#7d1822}
+canvas{width:100%;height:100%;display:block;transform:rotate(0deg);transition:none}
+.pointer{position:absolute;z-index:3;left:50%;top:-12px;transform:translateX(-50%);width:0;height:0;
+ border-left:17px solid transparent;border-right:17px solid transparent;border-top:0;border-bottom:42px solid #c91e2b;
+ filter:drop-shadow(0 3px 2px #4a0610)}
+.pointer:after{content:"";position:absolute;left:-8px;top:5px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:22px solid #ffe5a0}
+.hub{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:19%;aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle at 35% 28%,#fff7ce,#e6ad43 48%,#9c4b13 100%);border:3px solid #fff0b2;box-shadow:0 2px 8px #4d0a0c;display:grid;place-items:center;color:#7c1720;font-weight:1000;font-size:clamp(12px,3vw,16px);text-shadow:0 1px #fff4c8}
+.hint{text-align:center;font-size:15px;font-weight:800;letter-spacing:2px;color:#ffe6a8;margin:2px 0 3px}
+.hint small{display:block;font-size:10px;font-weight:500;letter-spacing:.5px;color:#e9c7a0;margin-top:6px}
+.controls{width:100%;display:grid;gap:11px;margin-top:auto;padding-top:16px}
+button{font:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.primary{min-height:58px;border-radius:18px;color:#7a101b;font-size:20px;font-weight:900;letter-spacing:2px;
+ background:linear-gradient(180deg,#fff0b4,#f4c45f 55%,#d9922e);border:2px solid #fff0b3;
+ box-shadow:0 5px 0 #8a4318,0 9px 18px #26040a66;text-shadow:0 1px #fff7d9}
+.secondary{min-height:43px;border-radius:14px;background:#6d101d88;border:1px solid #e9bd68;color:#ffe9b7;font-size:14px;font-weight:700;letter-spacing:1px}
+button:active{transform:translateY(2px);filter:brightness(.96)}
+button:disabled{opacity:.65;cursor:default}
+.footer{font-size:10px;color:#dcb98c;margin-top:13px;letter-spacing:1px}
+.modal{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:22px;background:#24030bc9;backdrop-filter:blur(6px)}
+.modal.show{display:grid}
+.dialog{width:min(100%,370px);padding:25px 22px 22px;text-align:center;border-radius:24px;
+ background:linear-gradient(155deg,#fff2c9,#f8d88f 48%,#e9b65e);color:#67111b;border:3px solid #fff0b2;
+ box-shadow:0 15px 55px #160006aa;position:relative}
+.dialog:before{content:"✦  ✧  ✦";display:block;color:#b16b1e;letter-spacing:9px;font-size:17px;margin-bottom:9px}
+.win-label{font-size:12px;letter-spacing:4px;color:#9a4b1b;font-weight:800}
+.result{font-size:29px;line-height:1.25;font-weight:1000;margin:9px 0 14px;color:#8d1420;text-shadow:0 1px #fff}
+.prize{font-size:15px;font-weight:900;line-height:1.5;margin:0 0 8px}
+.comment{font-size:13px;line-height:1.7;margin:0 auto 20px;max-width:290px;color:#6d3a24}
+.again{width:100%;min-height:49px;border-radius:15px;background:linear-gradient(#a91b2b,#74101c);color:#fff0c5;font-weight:900;font-size:17px;letter-spacing:2px;border:1px solid #ffdf91;box-shadow:0 4px 0 #4e0912}
+.close{position:absolute;right:13px;top:10px;background:transparent;color:#8c4821;font-size:24px;padding:3px 8px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.spark{position:fixed;pointer-events:none;color:#ffdf88;z-index:0;animation:twinkle 2.8s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@media(max-height:700px){.page{padding-top:14px}.wheel-area{width:min(78vw,320px);margin:6px auto}.controls{padding-top:8px}.primary{min-height:52px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="page">
+  <header>
+    <div class="kicker">✦ GOOD LUCK · NEW YEAR 2027 ✦</div>
+    <h1>2027反向内卷幸运转盘</h1>
+    <p class="subtitle">看看你明年的离谱剧本</p>
+    <div class="ornament">✧ ❄ ✧</div>
+  </header>
+
+  <main class="wheel-area" aria-label="六等分幸运转盘">
+    <div class="pointer"></div>
+    <div class="wheel-shell"><div class="wheel-inner"><canvas id="wheel" width="720" height="720"></canvas></div></div>
+    <div class="hub">好运<br>转转</div>
+  </main>
+
+  <div class="hint">截屏或赞同
+    <small>仅供2027精神续命，内卷照常继续</small>
+  </div>
+
+  <section class="controls">
+    <button class="primary" id="spinBtn">✦ 点我随机抽 ✦</button>
+    <button class="secondary" id="pauseBtn">Ⅱ 暂停 / 继续（截屏）</button>
+  </section>
+  <div class="footer">MERRY CHRISTMAS · HAPPY NEW YEAR 2027</div>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="result">
+  <div class="dialog">
+    <button class="close" id="closeBtn" aria-label="关闭">×</button>
+    <div class="win-label">你的 2027 专属剧本</div>
+    <div class="result" id="result">准点下班</div>
+    <p class="prize" id="prize"></p>
+    <p class="comment" id="comment"></p>
+    <button class="again" id="againBtn">再抽一次 ↻</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const items = [
+    {name:"准点下班",prize:"《18:01准时打卡免死金牌》",comment:"恭喜你赢过99%的同事——前提是今晚微信群没@你"},
+    {name:"绝不内卷",prize:"赛博躺平许可证（体验版）",comment:"你以为躺平了，其实只是把屏幕调暗继续看工作群"},
+    {name:"带薪摸鱼",prize:"工位防窥膜+假装敲键盘外挂",comment:"2027核心KPI：厕所多待15分钟"},
+    {name:"老板画饼",prize:"英伟达“云端空气显卡”兑换券",comment:"饼画好了，显卡在云端，自己挣电费"},
+    {name:"暴富上岸",prize:"微信群0.01元手气最佳体验卡",comment:"先把2026花呗还完"},
+    {name:"情绪稳定",prize:"“好的收到，马上改”自动回复皮肤",comment:"嘴上笑嘻嘻，心里砸电脑八百遍"}
+  ];
+  const wheel = document.getElementById("wheel");
+  const ctx = wheel.getContext("2d");
+  const spinBtn = document.getElementById("spinBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const modal = document.getElementById("modal");
+  const TAU = Math.PI * 2, slice = TAU / 6;
+  let rotation = 0, spinning = false, paused = false, startTime = 0, startRotation = 0, duration = 6500, targetRotation = 0, raf = 0;
+  let confettiRAF = 0;
+
+  function drawWheel(){
+    const cx=360, cy=360, r=354;
+    ctx.clearRect(0,0,720,720);
+    const colors=["#a8172a","#791323","#bd7625","#8f1725","#b3262b","#76202a"];
+    for(let i=0;i<6;i++){
+      const center=-Math.PI/2+i*slice;
+      const a0=center-slice/2, a1=center+slice/2;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a0,a1);ctx.closePath();
+      const grad=ctx.createRadialGradient(cx,cy,35,cx,cy,r);
+      grad.addColorStop(0,colors[i]);grad.addColorStop(1,i%2===0?"#65101d":"#4e0b18");
+      ctx.fillStyle=grad;ctx.fill();
+      ctx.strokeStyle="#f8d47c";ctx.lineWidth=5;ctx.stroke();
+      // subtle gold radial highlight
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a0)*r,cy+Math.sin(a0)*r);
+      ctx.strokeStyle="rgba(255,226,157,.55)";ctx.lineWidth=2;ctx.stroke();
+      const tx=cx+Math.cos(center)*225, ty=cy+Math.sin(center)*225;
+      ctx.save();ctx.translate(tx,ty);
+      ctx.fillStyle="#fff0c3";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.font="bold 34px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.shadowColor="#3a0610";ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+      ctx.fillText(items[i].name,0,0);
+      ctx.restore();
+    }
+    ctx.beginPath();ctx.arc(cx,cy,r-5,0,TAU);ctx.strokeStyle="#ffe8a4";ctx.lineWidth=9;ctx.stroke();
+    for(let i=0;i<36;i++){
+      const a=i*TAU/36, rr=337;
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,3.3,0,TAU);
+      ctx.fillStyle=i%3===0?"#fff4c6":"#e7b75e";ctx.fill();
+    }
+  }
+  drawWheel();
+
+  function render(){wheel.style.transform=`rotate(${rotation}rad)`;}
+  function easeOut(t){return 1-Math.pow(1-t,4);}
+  function frame(now){
+    if(!spinning||paused)return;
+    const p=Math.min(1,(now-startTime)/duration);
+    rotation=startRotation+(targetRotation-startRotation)*easeOut(p);
+    render();
+    if(p<1){raf=requestAnimationFrame(frame);}
+    else{
+      spinning=false;rotation=targetRotation;render();
+      const idx=((Math.round(-rotation/slice)%6)+6)%6;
+      showResult(idx);celebrate();
+      spinBtn.disabled=false;spinBtn.textContent="✦ 点我随机抽 ✦";
+      pauseBtn.textContent="Ⅱ 暂停 / 继续（截屏）";
+    }
+  }
+  function spin(){
+    if(spinning&&!paused)return;
+    if(paused){resume();return;}
+    modal.classList.remove("show");
+    spinBtn.disabled=true;spinBtn.textContent="好运正在加载…";
+    const idx=Math.floor(Math.random()*6);
+    const rounds=5+Math.random()*3;
+    const offset=(Math.random()-.5)*slice*.42;
+    const currentMod=((rotation%TAU)+TAU)%TAU;
+    const desiredMod=(((-idx*slice)%TAU)+TAU)%TAU+offset;
+    let delta=(desiredMod-currentMod+TAU)%TAU;
+    if(delta<.01)delta=TAU;
+    startRotation=rotation;targetRotation=rotation+rounds*TAU+delta;
+    duration=6200+Math.random()*1200;startTime=performance.now();
+    spinning=true;paused=false;pauseBtn.textContent="Ⅱ 暂停（截屏）";
+    raf=requestAnimationFrame(frame);
+  }
+  function pause(){
+    if(!spinning){paused=!paused;pauseBtn.textContent=paused?"▶ 继续旋转":"Ⅱ 暂停 / 继续（截屏）";return;}
+    if(!paused){paused=true;cancelAnimationFrame(raf);pauseBtn.textContent="▶ 继续旋转";}
+    else resume();
+  }
+  function resume(){
+    if(!spinning)return;
+    paused=false;
+    // Preserve the current easing progress by shifting the start timestamp.
+    const elapsed=(rotation-startRotation)/(targetRotation-startRotation);
+    const eased=Math.max(0,Math.min(.999999,elapsed));
+    const t=1-Math.pow(1-eased,1/4);
+    startTime=performance.now()-t*duration;
+    pauseBtn.textContent="Ⅱ 暂停（截屏）";
+    raf=requestAnimationFrame(frame);
+  }
+  function showResult(idx){
+    const item=items[idx];
+    document.getElementById("result").textContent=item.name;
+    document.getElementById("prize").textContent=item.prize;
+    document.getElementById("comment").textContent=item.comment;
+    modal.classList.add("show");
+  }
+
+  // Lightweight celebratory confetti burst.
+  const cc=document.getElementById("confetti"), cctx=cc.getContext("2d");
+  let bits=[];
+  function resizeConfetti(){cc.width=innerWidth*devicePixelRatio;cc.height=innerHeight*devicePixelRatio;cctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+  addEventListener("resize",resizeConfetti);resizeConfetti();
+  function celebrate(){
+    cancelAnimationFrame(confettiRAF);
+    const w=innerWidth,h=innerHeight;
+    bits=Array.from({length:150},()=>({x:w*.5+(Math.random()-.5)*100,y:h*.38+(Math.random()-.5)*40,
+      vx:(Math.random()-.5)*8,vy:-Math.random()*8-2,g:.16+Math.random()*.12,
+      size:3+Math.random()*5,rot:Math.random()*6.28,vr:(Math.random()-.5)*.22,
+      color:["#ffe7a0","#f7bf4d","#fff6d5","#d52b39","#64b98b"][Math.floor(Math.random()*5)],life:100+Math.random()*50}));
+    function tick(){
+      cctx.clearRect(0,0,w,h);
+      bits=bits.filter(b=>b.life-->0&&b.y<h+20);
+      for(const b of bits){b.vy+=b.g;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;
+        cctx.save();cctx.translate(b.x,b.y);cctx.rotate(b.rot);cctx.fillStyle=b.color;cctx.fillRect(-b.size/2,-b.size/2,b.size,b.size*1.7);cctx.restore();}
+      if(bits.length)confettiRAF=requestAnimationFrame(tick);else cctx.clearRect(0,0,w,h);
+    }tick();
+  }
+  spinBtn.addEventListener("click",spin);
+  pauseBtn.addEventListener("click",pause);
+  document.getElementById("againBtn").addEventListener("click",()=>{modal.classList.remove("show");spin();});
+  document.getElementById("closeBtn").addEventListener("click",()=>modal.classList.remove("show"));
+  modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("show");});
+})();
+</script>
+</body>
+</html>
